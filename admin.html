@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sanal Vampir Köylü — Admin Paneli</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0b0e14;
+      color: #f1f5f9;
+      padding: 24px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    .login-card {
+      max-width: 400px;
+      margin: 80px auto 0 auto;
+      background: #141923;
+      border: 1px solid #263042;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #141923;
+      border: 1px solid #263042;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    h1, h2, h3 { margin: 0; }
+    .sub { color: #94a3b8; font-size: 13px; margin-top: 4px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0b0e14;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+    .login-card input { width: 100%; margin-top: 12px; font-size: 15px; }
+    .login-card button { width: 100%; margin-top: 12px; padding: 11px 14px; }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.danger { background: #dc2626; }
+    button.secondary { background: #273043; }
+    button.success { background: #16a34a; }
+    .alert {
+      background: #3b0d14;
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      display: none;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .room-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+      gap: 16px;
+    }
+    .room-card {
+      background: #141923;
+      border: 1px solid #263042;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .room-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #232c3d;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .code-badge {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #fb7185;
+      background: #0b0e14;
+      padding: 6px 12px;
+      border-radius: 8px;
+    }
+    .meta { font-size: 13px; color: #94a3b8; }
+    .role-gate {
+      background: #0f1622;
+      border: 1px solid #263349;
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .gate-status { font-size: 12px; margin-top: 8px; color: #cbd5e1; }
+    .gate-status.ok { color: #4ade80; font-weight: 600; }
+    .gate-status.denied { color: #f87171; font-weight: 600; }
+    .player-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #1c2331;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .player-info { display: flex; flex-direction: column; gap: 2px; }
+    .player-name { font-weight: 600; font-size: 14px; }
+    .player-tag { font-size: 12px; color: #94a3b8; }
+    .player-actions { display: flex; gap: 6px; align-items: center; }
+    .empty {
+      background: #141923;
+      border: 1px dashed #2b3548;
+      border-radius: 14px;
+      padding: 32px;
+      text-align: center;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div id="loginScreen" class="login-card">
+    <h2>Admin Girişi</h2>
+    <p class="sub">Panele erişmek için şifreyi gir. Aynı anda sadece 1 kişi aktif olabilir.</p>
+    <input id="adminPassInput" type="password" placeholder="Admin şifresi" onkeydown="if(event.key==='Enter') adminGirisYap()" />
+    <button type="button" onclick="adminGirisYap()">Giriş Yap</button>
+    <div id="loginAlert" class="alert" style="margin-top:12px; margin-bottom:0;"></div>
+  </div>
+
+  <div id="panelScreen" class="container" style="display:none;">
+    <div class="topbar">
+      <div>
+        <h1>Sanal Vampir Köylü — Admin Paneli</h1>
+        <div class="sub">Odalara girmeden tüm odaları, rolleri ve oyuncuları yönet • Tek admin aktif</div>
+      </div>
+      <div class="controls">
+        <input id="manualCodeInput" maxlength="6" placeholder="Oda kodu (ör. 123456)" style="width:170px;" />
+        <button type="button" class="secondary" onclick="odalarEkleManuel()">Oda Bul / Ekle</button>
+        <button type="button" class="success" onclick="tumOdalariYenile()">Yenile</button>
+        <button type="button" class="danger" onclick="adminCikisYap()">Çıkış</button>
+      </div>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+    <div id="roomsContainer" class="room-grid"></div>
+  </div>
+
+  <script>
+    var PROJECT_ID = "emoc-18fd1";
+    var API_KEY = "AIzaSyDyi8V8IUxam-zmYN6_Cr7so4WXAi6hblg";
+    var BASE_URL = "https://firestore.googleapis.com/v1/projects/" + PROJECT_ID + "/databases/(default)/documents";
+    var ADMIN_PASS = "bolulu1965";
+    var LOCK_TTL_MS = 12000;
+
+    var mySessionId = null;
+    var heartbeatTimer = null;
+    var refreshTimer = null;
+    var trackedCodes = {};
+    var roomsCache = {};
+
+    function loginUyariYaz(msg) {
+      var el = document.getElementById("loginAlert");
+      if (!el) return;
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+      } else {
+        el.style.display = "block";
+        el.textContent = msg;
+      }
+    }
+
+    function uyariYaz(msg) {
+      var el = document.getElementById("alertBox");
+      if (!el) return;
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+      } else {
+        el.style.display = "block";
+        el.textContent = msg;
+      }
+    }
+
+    function toFs(val) {
+      if (val === null || val === undefined) return { nullValue: null };
+      if (typeof val === "boolean") return { booleanValue: val };
+      if (typeof val === "number") return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+      if (typeof val === "string") return { stringValue: val };
+      if (Array.isArray(val)) return { arrayValue: { values: val.map(toFs) } };
+      if (typeof val === "object") {
+        var fields = {};
+        Object.keys(val).forEach(function (k) { fields[k] = toFs(val[k]); });
+        return { mapValue: { fields: fields } };
+      }
+      return { stringValue: String(val) };
+    }
+
+    function fromFs(v) {
+      if (!v) return null;
+      if ("nullValue" in v) return null;
+      if ("booleanValue" in v) return v.booleanValue;
+      if ("integerValue" in v) return Number(v.integerValue);
+      if ("doubleValue" in v) return Number(v.doubleValue);
+      if ("stringValue" in v) return v.stringValue;
+      if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFs);
+      if ("mapValue" in v) {
+        var obj = {};
+        var fields = v.mapValue.fields || {};
+        Object.keys(fields).forEach(function (k) { obj[k] = fromFs(fields[k]); });
+        return obj;
+      }
+      return null;
+    }
+
+    function docToObj(json) {
+      if (!json || !json.fields) return null;
+      var r = {};
+      Object.keys(json.fields).forEach(function (k) { r[k] = fromFs(json.fields[k]); });
+      if (!r.code && json.name) {
+        var parts = json.name.split("/");
+        r.code = parts[parts.length - 1];
+      }
+      return r;
+    }
+
+    async function getAdminLockDoc() {
+      var url = BASE_URL + "/admin_session/active?key=" + encodeURIComponent(API_KEY);
+      var res = await fetch(url);
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        var errJson = await res.json().catch(function () { return {}; });
+        throw new Error((errJson.error && errJson.error.message) || ("HTTP " + res.status));
+      }
+      var data = await res.json();
+      return docToObj(data);
+    }
+
+    async function writeAdminLockDoc(sessionId, lastSeen) {
+      var url = BASE_URL + "/admin_session/active?key=" + encodeURIComponent(API_KEY);
+      var res = await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fields: toFs({ sessionId: sessionId, lastSeen: lastSeen }).mapValue.fields
+        })
+      });
+      if (!res.ok) {
+        var errJson = await res.json().catch(function () { return {}; });
+        throw new Error((errJson.error && errJson.error.message) || ("HTTP " + res.status));
+      }
+    }
+
+    async function clearAdminLockDoc() {
+      var url = BASE_URL + "/admin_session/active?key=" + encodeURIComponent(API_KEY);
+      await fetch(url, { method: "DELETE" }).catch(function () {});
+    }
+
+    async function adminGirisYap() {
+      loginUyariYaz("");
+      var passEl = document.getElementById("adminPassInput");
+      var pass = passEl ? passEl.value : "";
+      if (pass !== ADMIN_PASS) {
+        loginUyariYaz("Şifre hatalı.");
+        return;
+      }
+
+      try {
+        var currentLock = await getAdminLockDoc();
+        var now = Date.now();
+        if (currentLock && currentLock.sessionId && currentLock.lastSeen && (now - currentLock.lastSeen) < LOCK_TTL_MS) {
+          loginUyariYaz("Şu an başka bir cihazda/sekmede admin paneli açık. Aynı anda sadece 1 kişi girebilir.");
+          return;
+        }
+
+        mySessionId = "adm_" + now + "_" + Math.floor(Math.random() * 100000);
+        await writeAdminLockDoc(mySessionId, now);
+
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("panelScreen").style.display = "block";
+
+        heartbeatTimer = setInterval(async function () {
+          if (!mySessionId) return;
+          try {
+            var lockCheck = await getAdminLockDoc();
+            var t = Date.now();
+            if (lockCheck && lockCheck.sessionId && lockCheck.sessionId !== mySessionId && (t - lockCheck.lastSeen) < LOCK_TTL_MS) {
+              adminCikisYap("Başka bir oturum admin kilidini devraldı.");
+              return;
+            }
+            await writeAdminLockDoc(mySessionId, t);
+          } catch (_) {}
+        }, 4000);
+
+        await tumOdalariYenile();
+        refreshTimer = setInterval(tumOdalariYenile, 3000);
+      } catch (e) {
+        loginUyariYaz("Giriş kontrolü yapılamadı: " + e.message);
+      }
+    }
+
+    async function adminCikisYap(reasonMsg) {
+      if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      try {
+        var lockCheck = await getAdminLockDoc();
+        if (lockCheck && lockCheck.sessionId === mySessionId) {
+          await clearAdminLockDoc();
+        }
+      } catch (_) {}
+      mySessionId = null;
+
+      document.getElementById("panelScreen").style.display = "none";
+      document.getElementById("loginScreen").style.display = "block";
+      var passEl = document.getElementById("adminPassInput");
+      if (passEl) passEl.value = "";
+      if (typeof reasonMsg === "string" && reasonMsg) {
+        loginUyariYaz(reasonMsg);
+      }
+    }
+
+    window.addEventListener("beforeunload", function () {
+      if (mySessionId) {
+        var url = BASE_URL + "/admin_session/active?key=" + encodeURIComponent(API_KEY);
+        navigator.sendBeacon ? navigator.sendBeacon(url, "") : clearAdminLockDoc();
+      }
+    });
+
+    async function listRoomsFromFirestore() {
+      var url = BASE_URL + "/rooms?key=" + encodeURIComponent(API_KEY);
+      var res = await fetch(url);
+      if (!res.ok) {
+        var errJson = await res.json().catch(function () { return {}; });
+        throw new Error((errJson.error && errJson.error.message) || ("HTTP " + res.status));
+      }
+      var data = await res.json();
+      var docs = data.documents || [];
+      return docs.map(docToObj).filter(Boolean);
+    }
+
+    async function getRoomByCode(code) {
+      var url = BASE_URL + "/rooms/" + encodeURIComponent(code) + "?key=" + encodeURIComponent(API_KEY);
+      var res = await fetch(url);
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        var errJson = await res.json().catch(function () { return {}; });
+        throw new Error((errJson.error && errJson.error.message) || ("HTTP " + res.status));
+      }
+      var data = await res.json();
+      return docToObj(data);
+    }
+
+    async function patchRoom(code, roomObj) {
+      var url = BASE_URL + "/rooms/" + encodeURIComponent(code) + "?key=" + encodeURIComponent(API_KEY);
+      var res = await fetch(url, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: toFs(roomObj).mapValue.fields })
+      });
+      if (!res.ok) {
+        var errJson = await res.json().catch(function () { return {}; });
+        throw new Error((errJson.error && errJson.error.message) || ("HTTP " + res.status));
+      }
+      var data = await res.json();
+      return docToObj(data);
+    }
+
+    async function odalarEkleManuel() {
+      uyariYaz("");
+      var input = document.getElementById("manualCodeInput");
+      var code = (input ? input.value : "").trim();
+      if (code.length !== 6) {
+        uyariYaz("Lütfen 6 haneli oda kodunu gir.");
+        return;
+      }
+      trackedCodes[code] = true;
+      try {
+        var r = await getRoomByCode(code);
+        if (!r) {
+          uyariYaz('"' + code + '" kodlu oda Firestore üzerinde bulunamadı.');
+        } else {
+          roomsCache[code] = r;
+        }
+      } catch (e) {
+        uyariYaz("Oda sorgulama hatası: " + e.message);
+      }
+      renderRooms();
+    }
+
+    async function tumOdalariYenile() {
+      if (!mySessionId) return;
+      uyariYaz("");
+      try {
+        var list = await listRoomsFromFirestore();
+        var nextCache = {};
+        list.forEach(function (r) {
+          if (r && r.code) {
+            nextCache[r.code] = r;
+            trackedCodes[r.code] = true;
+          }
+        });
+        Object.keys(trackedCodes).forEach(function (c) {
+          if (!nextCache[c] && roomsCache[c] && roomsCache[c].phase !== "closed") {
+            nextCache[c] = roomsCache[c];
+          }
+        });
+        roomsCache = nextCache;
+      } catch (e) {
+        uyariYaz("Odalar listelenemedi (Firestore kuralları/bağlantı): " + e.message);
+      }
+      renderRooms();
+    }
+
+    async function rolOnayiIste(code) {
+      uyariYaz("");
+      var room = roomsCache[code];
+      if (!room) return;
+      var updatedRoom = Object.assign({}, room, {
+        roleViewRequestId: "req_" + Date.now() + "_" + Math.floor(Math.random() * 10000),
+        roleApprovals: {}
+      });
+      roomsCache[code] = updatedRoom;
+      try {
+        await patchRoom(code, updatedRoom);
+      } catch (e) {
+        uyariYaz("Onay isteği gönderilemedi: " + e.message);
+      }
+      renderRooms();
+    }
+
+    function getRoleGateState(room) {
+      var players = room.players || [];
+      if (!room.roleViewRequestId) {
+        return { canSee: false, text: "Roller gizli. Görmek için önce odadaki herkesten onay iste." };
+      }
+      if (!players.length) {
+        return { canSee: false, text: "Odada oyuncu yok; roller gizli." };
+      }
+      var approvals = room.roleApprovals || {};
+      var anyDenied = players.some(function (p) { return approvals[p.id] === false; });
+      if (anyDenied) {
+        return { canSee: false, text: "En az 1 oyuncu 'Hayır' dedi — roller gizli." };
+      }
+      var allApproved = players.every(function (p) { return approvals[p.id] === true; });
+      if (allApproved) {
+        return { canSee: true, text: "Herkes onayladı (" + players.length + "/" + players.length + ") — roller açık." };
+      }
+      var yesCount = players.filter(function (p) { return approvals[p.id] === true; }).length;
+      return { canSee: false, text: "Onay bekleniyor (" + yesCount + "/" + players.length + ") — herkes onaylamadan roller görünmez." };
+    }
+
+    async function odaKapat(code) {
+      uyariYaz("");
+      var closedRoom = {
+        code: code,
+        phase: "closed",
+        players: [],
+        kickedIds: [],
+        roleViewRequestId: null,
+        roleApprovals: {},
+        lastMessage: "Oda kapandı. Tüm oyuncular odadan çıkarıldı."
+      };
+      roomsCache[code] = closedRoom;
+      try {
+        await patchRoom(code, closedRoom);
+      } catch (e) {
+        uyariYaz("Oda kapatma uyarısı: " + e.message);
+      }
+      renderRooms();
+    }
+
+    async function oyuncuRolBelirle(code, playerId, newRole) {
+      uyariYaz("");
+      var room = roomsCache[code];
+      if (!room) return;
+      var updatedPlayers = (room.players || []).map(function (p) {
+        if (p.id === playerId) {
+          return {
+            id: p.id,
+            name: p.name,
+            role: newRole || null,
+            alive: p.alive !== false,
+            votes: p.votes || 0,
+            votedFor: p.votedFor || null
+          };
+        }
+        return p;
+      });
+      var updatedRoom = Object.assign({}, room, { players: updatedPlayers });
+      roomsCache[code] = updatedRoom;
+      try {
+        await patchRoom(code, updatedRoom);
+      } catch (e) {
+        uyariYaz("Rol güncellenemedi: " + e.message);
+      }
+      renderRooms();
+    }
+
+    async function oyuncuAt(code, playerId) {
+      uyariYaz("");
+      var room = roomsCache[code];
+      if (!room) return;
+      var existingKicked = Array.isArray(room.kickedIds) ? room.kickedIds.slice() : [];
+      if (existingKicked.indexOf(playerId) === -1) {
+        existingKicked.push(playerId);
+      }
+      var remaining = (room.players || []).filter(function (p) {
+        return p.id !== playerId;
+      });
+      var nextApprovals = Object.assign({}, room.roleApprovals || {});
+      delete nextApprovals[playerId];
+
+      var updatedRoom = Object.assign({}, room, {
+        players: remaining,
+        kickedIds: existingKicked,
+        roleApprovals: nextApprovals
+      });
+      roomsCache[code] = updatedRoom;
+      try {
+        await patchRoom(code, updatedRoom);
+      } catch (e) {
+        uyariYaz("Oyuncu atılamadı: " + e.message);
+      }
+      renderRooms();
+    }
+
+    function renderRooms() {
+      var container = document.getElementById("roomsContainer");
+      var codes = Object.keys(roomsCache).filter(function (c) {
+        return roomsCache[c] && roomsCache[c].phase !== "closed";
+      });
+
+      if (!codes.length) {
+        container.innerHTML =
+          '<div class="empty" style="grid-column: 1 / -1;">' +
+            '<h3>Aktif Oda Bulunamadı</h3>' +
+            '<p class="sub">Oyun ekranından lobi açıp <strong>Yenile</strong> butonuna basabilir veya sağ üstten oda kodu ile arayabilirsin.</p>' +
+          '</div>';
+        return;
+      }
+
+      container.innerHTML = codes.map(function (code) {
+        var room = roomsCache[code];
+        var players = room.players || [];
+        var gate = getRoleGateState(room);
+        var approvals = room.roleApprovals || {};
+
+        var playersHtml = players.length
+          ? players.map(function (p) {
+              var roleVal = p.role || "";
+              var aliveText = p.alive === false ? "Elendi" : "Hayatta";
+              var shownRole = gate.canSee ? (p.role || "Belirsiz") : "Gizli";
+              var ansText = !room.roleViewRequestId
+                ? ""
+                : (approvals[p.id] === true ? " • Onay: Evet" : (approvals[p.id] === false ? " • Onay: Hayır" : " • Onay: Bekliyor"));
+
+              var roleControlHtml = gate.canSee
+                ? '<select onchange="oyuncuRolBelirle('' + code + '', '' + p.id + '', this.value)">' +
+                    '<option value=""' + (roleVal === "" ? " selected" : "") + '>Rol Seç</option>' +
+                    '<option value="Vampir"' + (roleVal === "Vampir" ? " selected" : "") + '>Vampir</option>' +
+                    '<option value="Doktor"' + (roleVal === "Doktor" ? " selected" : "") + '>Doktor</option>' +
+                    '<option value="Dedektif"' + (roleVal === "Dedektif" ? " selected" : "") + '>Dedektif</option>' +
+                    '<option value="Köylü"' + (roleVal === "Köylü" ? " selected" : "") + '>Köylü</option>' +
+                  '</select>'
+                : '<span class="meta">Rol kilitli</span>';
+
+              return (
+                '<div class="player-row">' +
+                  '<div class="player-info">' +
+                    '<span class="player-name">' + p.name + '</span>' +
+                    '<span class="player-tag">Durum: ' + aliveText + ' • Rol: ' + shownRole + ansText + '</span>' +
+                  '</div>' +
+                  '<div class="player-actions">' +
+                    roleControlHtml +
+                    '<button type="button" class="danger" onclick="oyuncuAt('' + code + '', '' + p.id + '')">At</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join("")
+          : '<p class="meta">Bu odada henüz oyuncu yok.</p>';
+
+        var statusClass = gate.canSee ? "ok" : (gate.text.indexOf("Hayır") !== -1 ? "denied" : "");
+
+        return (
+          '<div class="room-card">' +
+            '<div class="room-header">' +
+              '<div>' +
+                '<div class="code-badge">' + code + '</div>' +
+                '<div class="meta" style="margin-top:6px;">Aşama: <strong>' + (room.phase || "lobby") + '</strong> • Oyuncu: <strong>' + players.length + '</strong></div>' +
+              '</div>' +
+              '<button type="button" class="danger" onclick="odaKapat('' + code + '')">Odayı Kapat</button>' +
+            '</div>' +
+            '<div class="role-gate">' +
+              '<button type="button" class="secondary" onclick="rolOnayiIste('' + code + '')">Rolleri Görmek İçin Onay İste</button>' +
+              '<div class="gate-status ' + statusClass + '">' + gate.text + '</div>' +
+            '</div>' +
+            '<div>' + playersHtml + '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+  </script>
+</body>
+</html>
