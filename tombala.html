@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yılbaşı Tombala</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1b3b2b 0%, #0d1512 55%, #080b0a 100%);
+      color: #f8fafc;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 840px;
+      background: rgba(18, 28, 23, 0.94);
+      border: 1px solid #2e5943;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      border-bottom: 1px solid #264737;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: 24px; color: #fde047; }
+    .sub { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .coin-pill {
+      background: #2b2410;
+      color: #ffd54f;
+      border: 1px solid #ffb300;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 13px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #ffffff;
+      background: #dc2626;
+      transition: transform 0.15s, opacity 0.15s;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.95; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.green { background: #16a34a; }
+    button.gold { background: #ca8a04; color: #111827; }
+    button.purple { background: #7e22ce; }
+    button.secondary { background: #1e293b; border: 1px solid #334155; }
+    input {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #35634c;
+      background: #0c1411;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+    .room-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #0f1915;
+      border: 1px solid #284c3b;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .room-code {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 4px;
+      color: #fde047;
+      background: #172720;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid #2e5943;
+    }
+    .join-box {
+      display: none;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #101b16;
+      border: 1px solid #2b523f;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .players-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .player-chip {
+      background: #182921;
+      border: 1px solid #2f5744;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .info-note {
+      display: none;
+      background: #172620;
+      border: 1px solid #3b6e55;
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 12px;
+      margin-bottom: 14px;
+      word-break: break-word;
+    }
+    .perk-box {
+      background: #1a1528;
+      border: 1px solid #6b21a8;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .perk-status {
+      font-size: 13px;
+      color: #e9d5ff;
+      margin-top: 4px;
+    }
+    .draw-panel {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 16px;
+      background: #0e1713;
+      border: 1px solid #254636;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    .current-ball {
+      width: 120px;
+      height: 120px;
+      margin: 0 auto;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ff6b6b, #b91c1c);
+      border: 4px solid #fde047;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(220, 38, 38, 0.45);
+    }
+    .ball-num {
+      font-size: 38px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+    }
+    .ball-label {
+      font-size: 11px;
+      color: #fef08a;
+      margin-top: 4px;
+    }
+    .drawn-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 120px;
+      overflow-y: auto;
+      margin-top: 8px;
+    }
+    .drawn-chip {
+      background: #1b2e25;
+      border: 1px solid #2f5744;
+      color: #e2e8f0;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .drawn-chip.latest {
+      background: #ca8a04;
+      color: #111827;
+      border-color: #fde047;
+    }
+    .card-box {
+      background: #111c17;
+      border: 2px solid #eab308;
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-weight: bold;
+      color: #fde047;
+    }
+    .grid-3x5 {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .cell {
+      background: #1a2b23;
+      border: 1px solid #2e5240;
+      border-radius: 10px;
+      padding: 14px 6px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s;
+    }
+    .cell.selected-target {
+      border: 2px solid #c084fc;
+      background: #2b1d42;
+      box-shadow: 0 0 12px rgba(192, 132, 252, 0.35);
+    }
+    .cell.marked {
+      background: #15803d;
+      border-color: #86efac;
+      color: #ffffff;
+      text-decoration: line-through;
+    }
+    .banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #143624;
+      border: 1px solid #4ade80;
+      color: #bbf7d0;
+      font-size: 14px;
+      display: none;
+    }
+    @media (max-width: 600px) {
+      .draw-panel { grid-template-columns: 1fr; text-align: center; }
+      .cell { padding: 12px 4px; font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>🎄 Yılbaşı Tombala</h1>
+        <div class="sub">0–100 arasından seçilen 50 sayı ile ortak oda ve yeni yıl tombala kartı</div>
+      </div>
+      <div class="header-right">
+        <div class="coin-pill">🪙 <span id="coinCount">0</span> Coin</div>
+        <div id="counterBadge" class="sub"><strong>Çekilen: 0 / 50</strong></div>
+      </div>
+    </div>
+
+    <div class="room-bar">
+      <div>
+        <div class="sub" style="margin-top:0;">Aktif Oda Kodu</div>
+        <div class="room-code" id="roomCodeDisplay">------</div>
+      </div>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button type="button" class="gold" onclick="odaKur()">Oda Kur</button>
+        <button type="button" class="secondary" onclick="katilPanelAc()">Odaya Katıl</button>
+        <button type="button" class="secondary" onclick="odadanAyril()">Odadan Ayrıl</button>
+      </div>
+    </div>
+
+    <div class="join-box" id="joinBox">
+      <input type="text" id="joinCodeInput" maxlength="6" placeholder="6 haneli oda kodu" style="width:160px;">
+      <input type="text" id="joinNameInput" placeholder="Adın" style="width:170px;">
+      <button type="button" class="green" onclick="odayaKatil()">Katıl</button>
+    </div>
+
+    <div class="players-strip" id="playersStrip"></div>
+    <div class="info-note" id="infoNote"></div>
+
+    <div class="perk-box">
+      <div>
+        <strong style="color:#f3e8ff;">🔮 Sonraki Çekilişte Kendi Sayını Garantile (100 Coin)</strong>
+        <div class="perk-status" id="perkStatus">Kartındaki çekilmemiş bir sayıya tıkla, sonra 100 Coin ile sonraki çekilişe sabitle.</div>
+      </div>
+      <button type="button" class="purple" id="btnBuyNext" onclick="sonrakiSayiyiGarantile()">100 Coin'e Sonraki Tur Garantile</button>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="green" id="btnDraw" onclick="sayiCek()">Sayı Çek</button>
+      <button type="button" class="gold" onclick="yeniTurBaslat()">Yeni 50 Sayı & Kart</button>
+      <button type="button" class="secondary" onclick="kartYenile()">Kartı Değiştir</button>
+    </div>
+
+    <div class="draw-panel">
+      <div class="current-ball">
+        <div class="ball-num" id="currentNum">--</div>
+        <div class="ball-label">SON SAYI</div>
+      </div>
+      <div>
+        <div class="sub"><strong>Çekilen Sayılar (0–100 / 50 Adet):</strong></div>
+        <div class="drawn-list" id="drawnList"></div>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="card-title">
+        <span>❄️ Yılbaşı Kartım</span>
+        <span id="markedInfo" class="sub">İşaretlenen: 0 / 15</span>
+      </div>
+      <div class="grid-3x5" id="ticketGrid"></div>
+      <div class="banner" id="winBanner"></div>
+    </div>
+  </div>
+
+  <script>
+    const PROJECT_ID = "emoc-18fd1";
+    const API_KEY = "AIzaSyDyi8V8IUxam-zmYN6_Cr7so4WXAi6hblg";
+    const BASE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+    const ROOM_COLLECTION = "tombola_rooms";
+    const SESSION_KEY = "vampir_oyun_oturum";
+    const NEXT_DRAW_COST = 100;
+    const TOTAL_POOL_SIZE = 50;
+
+    const localRooms = {};
+    let activeRoomCode = null;
+    let activePlayerName = null;
+    let currentUser = null;
+    let pool50 = [];
+    let drawnNumbers = [];
+    let ticketNumbers = [];
+    let markedSet = new Set();
+    let playersList = [];
+    let selectedCandidateNum = null;
+    let guaranteedNextNum = null;
+    let syncTimer = null;
+
+    function bilgiYaz(msg) {
+      const el = document.getElementById("infoNote");
+      if (!el) return;
+      if (!msg) {
+        el.style.display = "none";
+        el.textContent = "";
+      } else {
+        el.style.display = "block";
+        el.textContent = msg;
+      }
+    }
+
+    function kodUret() {
+      return String(Math.floor(100000 + Math.random() * 900000));
+    }
+
+    function build50NumberPool() {
+      const all = [];
+      for (let i = 0; i <= 100; i++) all.push(i);
+      for (let i = all.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [all[i], all[j]] = [all[j], all[i]];
+      }
+      return all.slice(0, TOTAL_POOL_SIZE);
+    }
+
+    function buildTicketFromPool(sourcePool) {
+      const copy = (Array.isArray(sourcePool) && sourcePool.length ? sourcePool : build50NumberPool()).slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, 15).sort((a, b) => a - b);
+    }
+
+    function toFs(val) {
+      if (val === null || val === undefined) return { nullValue: null };
+      if (typeof val === "boolean") return { booleanValue: val };
+      if (typeof val === "number") return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+      if (typeof val === "string") return { stringValue: val };
+      if (Array.isArray(val)) return { arrayValue: { values: val.map(toFs) } };
+      if (typeof val === "object") {
+        const fields = {};
+        Object.keys(val).forEach(k => { fields[k] = toFs(val[k]); });
+        return { mapValue: { fields } };
+      }
+      return { stringValue: String(val) };
+    }
+
+    function fromFs(v) {
+      if (!v) return null;
+      if ("nullValue" in v) return null;
+      if ("booleanValue" in v) return v.booleanValue;
+      if ("integerValue" in v) return Number(v.integerValue);
+      if ("doubleValue" in v) return Number(v.doubleValue);
+      if ("stringValue" in v) return v.stringValue;
+      if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFs);
+      if ("mapValue" in v) {
+        const obj = {};
+        const fields = v.mapValue.fields || {};
+        Object.keys(fields).forEach(k => { obj[k] = fromFs(fields[k]); });
+        return obj;
+      }
+      return null;
+    }
+
+    function docToObj(json) {
+      if (!json || !json.fields) return null;
+      const r = {};
+      Object.keys(json.fields).forEach(k => { r[k] = fromFs(json.fields[k]); });
+      return r;
+    }
+
+    function loadLocalSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            currentUser = parsed;
+            if (!activePlayerName && parsed.username) {
+              activePlayerName = parsed.username;
+            }
+          }
+        }
+      } catch (_) {}
+      if (!currentUser) {
+        currentUser = { username: "Misafir", coins: 0 };
+      }
+      renderCoins();
+    }
+
+    async function syncCoinsFromCloud() {
+      if (!currentUser || !currentUser.email) return;
+      try {
+        const docId = encodeURIComponent(currentUser.email.trim().toLowerCase());
+        const url = `${BASE_URL}/users/${docId}?key=${encodeURIComponent(API_KEY)}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const remote = docToObj(await res.json());
+          if (remote && typeof remote.coins === "number") {
+            currentUser = Object.assign({}, currentUser, remote);
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            renderCoins();
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function saveCoinsToCloud(userObj) {
+      if (!userObj || !userObj.email) return;
+      try {
+        const docId = encodeURIComponent(userObj.email.trim().toLowerCase());
+        const url = `${BASE_URL}/users/${docId}?key=${encodeURIComponent(API_KEY)}`;
+        await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: toFs(userObj).mapValue.fields })
+        });
+      } catch (_) {}
+    }
+
+    function getCurrentCoins() {
+      return currentUser && typeof currentUser.coins === "number" ? currentUser.coins : 0;
+    }
+
+    async function spendCoins(amount) {
+      const cur = getCurrentCoins();
+      if (cur < amount) return false;
+      const nextCoins = cur - amount;
+      currentUser = Object.assign({}, currentUser || {}, { coins: nextCoins });
+      localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+      renderCoins();
+      await saveCoinsToCloud(currentUser);
+      return true;
+    }
+
+    function renderCoins() {
+      document.getElementById("coinCount").textContent = String(getCurrentCoins());
+      updatePerkUI();
+    }
+
+    function ensureCandidateSelection() {
+      if (selectedCandidateNum !== null && !drawnNumbers.includes(selectedCandidateNum)) {
+        return selectedCandidateNum;
+      }
+      const undrawnOnCard = ticketNumbers.filter(n => !drawnNumbers.includes(n));
+      if (undrawnOnCard.length > 0) {
+        selectedCandidateNum = undrawnOnCard[0];
+        return selectedCandidateNum;
+      }
+      return null;
+    }
+
+    function updatePerkUI() {
+      const statusEl = document.getElementById("perkStatus");
+      const btnEl = document.getElementById("btnBuyNext");
+      const canDrawMore = drawnNumbers.length < (pool50.length || TOTAL_POOL_SIZE);
+
+      if (guaranteedNextNum !== null) {
+        statusEl.textContent = `Garanti aktif! Bir sonraki çekilişte kesin olarak ${guaranteedNextNum} sayısı çıkacak.`;
+        btnEl.disabled = true;
+        return;
+      }
+
+      const candidate = ensureCandidateSelection();
+      const hasEnough = getCurrentCoins() >= NEXT_DRAW_COST;
+
+      if (candidate !== null) {
+        statusEl.textContent = hasEnough
+          ? `Seçili sayı: ${candidate} — 100 Coin ile bir sonraki çekilişte kesin çıkmasını sağlayabilirsin.`
+          : `Seçili sayı: ${candidate} — Bu özellik için 100 Coin gerekli (Mevcut: ${getCurrentCoins()} Coin).`;
+      } else {
+        statusEl.textContent = "Kartındaki tüm sayılar çekildi veya yeni bir kart açmalısın.";
+      }
+
+      btnEl.disabled = !hasEnough || !canDrawMore || candidate === null;
+    }
+
+    async function sonrakiSayiyiGarantile() {
+      bilgiYaz("");
+      if (guaranteedNextNum !== null) return;
+      const candidate = ensureCandidateSelection();
+      if (candidate === null || drawnNumbers.includes(candidate)) {
+        bilgiYaz("Kartında garantilenecek çekilmemiş bir sayı bulunamadı.");
+        return;
+      }
+      if (getCurrentCoins() < NEXT_DRAW_COST) {
+        bilgiYaz("Yeterli coin yok! Bu özellik için 100 Coin gerekli.");
+        return;
+      }
+      const ok = await spendCoins(NEXT_DRAW_COST);
+      if (!ok) {
+        bilgiYaz("Coin düşülemedi, bakiyeni kontrol et.");
+        return;
+      }
+      guaranteedNextNum = candidate;
+      selectedCandidateNum = null;
+      renderTicket();
+      updatePerkUI();
+    }
+
+    async function odaKaydet(code, obj) {
+      localRooms[code] = obj;
+      try {
+        const url = `${BASE_URL}/${ROOM_COLLECTION}/${encodeURIComponent(code)}?key=${encodeURIComponent(API_KEY)}`;
+        const res = await fetch(url, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fields: toFs(obj).mapValue.fields })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          bilgiYaz("Oda yerel bellek modunda çalışıyor: " + ((err.error && err.error.message) || ("HTTP " + res.status)));
+        }
+      } catch (e) {
+        bilgiYaz("Bağlantı yok, oda yerel bellek modunda çalışıyor: " + e.message);
+      }
+      return localRooms[code];
+    }
+
+    async function odaGetir(code) {
+      try {
+        const url = `${BASE_URL}/${ROOM_COLLECTION}/${encodeURIComponent(code)}?key=${encodeURIComponent(API_KEY)}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const parsed = docToObj(await res.json());
+          if (parsed) {
+            localRooms[code] = parsed;
+            return parsed;
+          }
+        }
+      } catch (_) {}
+      return localRooms[code] || null;
+    }
+
+    function katilPanelAc() {
+      const box = document.getElementById("joinBox");
+      box.style.display = box.style.display === "flex" ? "none" : "flex";
+    }
+
+    function odaSenkronBaslat(code) {
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(async () => {
+        if (!activeRoomCode || activeRoomCode !== code) return;
+        const remote = await odaGetir(code);
+        if (!remote) return;
+        pool50 = Array.isArray(remote.pool50) && remote.pool50.length === TOTAL_POOL_SIZE ? remote.pool50 : pool50;
+        drawnNumbers = Array.isArray(remote.drawnNumbers) ? remote.drawnNumbers : drawnNumbers;
+        playersList = Array.isArray(remote.players) ? remote.players : playersList;
+        const last = drawnNumbers.length ? drawnNumbers[drawnNumbers.length - 1] : "--";
+        document.getElementById("currentNum").textContent = String(last);
+        document.getElementById("btnDraw").disabled = drawnNumbers.length >= pool50.length;
+        renderPlayers();
+        renderDrawn();
+        renderTicket();
+        checkWinStatus();
+        updatePerkUI();
+      }, 1500);
+    }
+
+    async function odaKur() {
+      bilgiYaz("");
+      const code = kodUret();
+      activeRoomCode = code;
+      activePlayerName = activePlayerName || "Kurucu";
+      pool50 = build50NumberPool();
+      drawnNumbers = [];
+      markedSet = new Set();
+      selectedCandidateNum = null;
+      guaranteedNextNum = null;
+      ticketNumbers = buildTicketFromPool(pool50);
+      playersList = [{ name: activePlayerName, role: "Kurucu" }];
+
+      const roomObj = {
+        code: code,
+        pool50: pool50,
+        drawnNumbers: drawnNumbers,
+        players: playersList
+      };
+
+      document.getElementById("roomCodeDisplay").textContent = code;
+      document.getElementById("currentNum").textContent = "--";
+      document.getElementById("btnDraw").disabled = false;
+      document.getElementById("winBanner").style.display = "none";
+      renderPlayers();
+      renderDrawn();
+      renderTicket();
+      updatePerkUI();
+
+      await odaKaydet(code, roomObj);
+      odaSenkronBaslat(code);
+    }
+
+    async function odayaKatil() {
+      bilgiYaz("");
+      const code = (document.getElementById("joinCodeInput").value || "").trim();
+      const name = (document.getElementById("joinNameInput").value || "").trim() || activePlayerName || "Oyuncu";
+      if (code.length !== 6) {
+        bilgiYaz("Lütfen 6 haneli oda kodunu gir.");
+        return;
+      }
+      const room = await odaGetir(code);
+      if (!room) {
+        bilgiYaz(`"${code}" kodlu oda bulunamadı. Önce Oda Kur ile oda oluştur.`);
+        return;
+      }
+      activeRoomCode = code;
+      activePlayerName = name;
+      pool50 = Array.isArray(room.pool50) && room.pool50.length === TOTAL_POOL_SIZE ? room.pool50 : build50NumberPool();
+      drawnNumbers = Array.isArray(room.drawnNumbers) ? room.drawnNumbers : [];
+      markedSet = new Set();
+      selectedCandidateNum = null;
+      guaranteedNextNum = null;
+      ticketNumbers = buildTicketFromPool(pool50);
+
+      const nextPlayers = Array.isArray(room.players) ? room.players.slice() : [];
+      if (!nextPlayers.some(p => p.name === name)) {
+        nextPlayers.push({ name: name, role: "Oyuncu" });
+      }
+      playersList = nextPlayers;
+
+      document.getElementById("joinBox").style.display = "none";
+      document.getElementById("roomCodeDisplay").textContent = code;
+      const last = drawnNumbers.length ? drawnNumbers[drawnNumbers.length - 1] : "--";
+      document.getElementById("currentNum").textContent = String(last);
+      document.getElementById("btnDraw").disabled = drawnNumbers.length >= pool50.length;
+      document.getElementById("winBanner").style.display = "none";
+      renderPlayers();
+      renderDrawn();
+      renderTicket();
+      updatePerkUI();
+
+      await odaKaydet(code, Object.assign({}, room, {
+        code: code,
+        pool50: pool50,
+        drawnNumbers: drawnNumbers,
+        players: playersList
+      }));
+      odaSenkronBaslat(code);
+    }
+
+    function odadanAyril() {
+      if (syncTimer) {
+        clearInterval(syncTimer);
+        syncTimer = null;
+      }
+      activeRoomCode = null;
+      playersList = [];
+      bilgiYaz("");
+      document.getElementById("roomCodeDisplay").textContent = "------";
+      renderPlayers();
+    }
+
+    async function yeniTurBaslat() {
+      pool50 = build50NumberPool();
+      drawnNumbers = [];
+      markedSet = new Set();
+      selectedCandidateNum = null;
+      guaranteedNextNum = null;
+      ticketNumbers = buildTicketFromPool(pool50);
+      document.getElementById("currentNum").textContent = "--";
+      document.getElementById("btnDraw").disabled = false;
+      document.getElementById("winBanner").style.display = "none";
+      renderDrawn();
+      renderTicket();
+      updatePerkUI();
+      if (activeRoomCode) {
+        await odaKaydet(activeRoomCode, {
+          code: activeRoomCode,
+          pool50: pool50,
+          drawnNumbers: drawnNumbers,
+          players: playersList
+        });
+      }
+    }
+
+    function kartYenile() {
+      markedSet = new Set();
+      selectedCandidateNum = null;
+      ticketNumbers = buildTicketFromPool(pool50);
+      document.getElementById("winBanner").style.display = "none";
+      renderTicket();
+      updatePerkUI();
+    }
+
+    async function sayiCek() {
+      if (!pool50.length) pool50 = build50NumberPool();
+      if (drawnNumbers.length >= pool50.length) return;
+
+      let nextNum;
+      if (guaranteedNextNum !== null && !drawnNumbers.includes(guaranteedNextNum)) {
+        nextNum = guaranteedNextNum;
+        const existingIdx = pool50.indexOf(nextNum);
+        const currentCursor = drawnNumbers.length;
+        if (existingIdx > currentCursor) {
+          const temp = pool50[currentCursor];
+          pool50[currentCursor] = pool50[existingIdx];
+          pool50[existingIdx] = temp;
+        } else if (existingIdx === -1) {
+          pool50[currentCursor] = nextNum;
+        }
+        guaranteedNextNum = null;
+      } else {
+        guaranteedNextNum = null;
+        nextNum = pool50[drawnNumbers.length];
+      }
+
+      drawnNumbers.push(nextNum);
+      document.getElementById("currentNum").textContent = String(nextNum);
+      if (drawnNumbers.length >= pool50.length) {
+        document.getElementById("btnDraw").disabled = true;
+      }
+      renderDrawn();
+      renderTicket();
+      checkWinStatus();
+      updatePerkUI();
+
+      if (activeRoomCode) {
+        await odaKaydet(activeRoomCode, {
+          code: activeRoomCode,
+          pool50: pool50,
+          drawnNumbers: drawnNumbers,
+          players: playersList
+        });
+      }
+    }
+
+    function onCellClick(num) {
+      if (drawnNumbers.includes(num)) {
+        if (markedSet.has(num)) {
+          markedSet.delete(num);
+        } else {
+          markedSet.add(num);
+        }
+        renderTicket();
+        checkWinStatus();
+        return;
+      }
+      if (guaranteedNextNum === null) {
+        selectedCandidateNum = num;
+        renderTicket();
+        updatePerkUI();
+      }
+    }
+
+    function checkWinStatus() {
+      document.getElementById("markedInfo").textContent = `İşaretlenen: ${markedSet.size} / ${ticketNumbers.length}`;
+      const banner = document.getElementById("winBanner");
+      if (markedSet.size === ticketNumbers.length) {
+        banner.textContent = "🎉 TOMBALA! Kartındaki tüm yılbaşı sayılarını tamamladın!";
+        banner.style.display = "block";
+      } else {
+        let completedRows = 0;
+        for (let r = 0; r < 3; r++) {
+          const rowSlice = ticketNumbers.slice(r * 5, r * 5 + 5);
+          if (rowSlice.every(n => markedSet.has(n))) completedRows++;
+        }
+        if (completedRows > 0) {
+          banner.textContent = `✨ ${completedRows}. Çinko tamamlandı!`;
+          banner.style.display = "block";
+        }
+      }
+    }
+
+    function renderPlayers() {
+      const strip = document.getElementById("playersStrip");
+      if (!activeRoomCode || !playersList.length) {
+        strip.innerHTML = "";
+        return;
+      }
+      strip.innerHTML = playersList.map(p => `<span class="player-chip">🎅 ${p.name}</span>`).join("");
+    }
+
+    function renderDrawn() {
+      document.getElementById("counterBadge").innerHTML = `<strong>Çekilen: ${drawnNumbers.length} / ${pool50.length || TOTAL_POOL_SIZE}</strong>`;
+      const listEl = document.getElementById("drawnList");
+      listEl.innerHTML = drawnNumbers.map((n, idx) => {
+        const isLatest = idx === drawnNumbers.length - 1;
+        return `<span class="drawn-chip ${isLatest ? 'latest' : ''}">${n}</span>`;
+      }).join("");
+    }
+
+    function renderTicket() {
+      const activeTarget = guaranteedNextNum !== null ? guaranteedNextNum : ensureCandidateSelection();
+      const grid = document.getElementById("ticketGrid");
+      grid.innerHTML = ticketNumbers.map(n => {
+        const isMarked = markedSet.has(n);
+        const isDrawn = drawnNumbers.includes(n);
+        const isSelected = !isDrawn && activeTarget === n;
+        const cls = [
+          "cell",
+          isMarked ? "marked" : "",
+          isSelected ? "selected-target" : ""
+        ].filter(Boolean).join(" ");
+        return `
+          <div class="${cls}" style="opacity:${isDrawn || isMarked || isSelected ? '1' : '0.82'};" onclick="onCellClick(${n})">
+            ${n}
+          </div>
+        `;
+      }).join("");
+      document.getElementById("markedInfo").textContent = `İşaretlenen: ${markedSet.size} / ${ticketNumbers.length}`;
+    }
+
+    loadLocalSession();
+    syncCoinsFromCloud();
+    pool50 = build50NumberPool();
+    ticketNumbers = buildTicketFromPool(pool50);
+    renderDrawn();
+    renderTicket();
+    updatePerkUI();
+  </script>
+</body>
+</html>
