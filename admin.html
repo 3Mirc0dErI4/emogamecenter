@@ -178,6 +178,19 @@
     var trackedCodes = {};
     var roomsCache = {};
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJs(str) {
+      return String(str || "").replace(/\/g, "\\").replace(/'/g, "\'");
+    }
+
     function loginUyariYaz(msg) {
       var el = document.getElementById("loginAlert");
       if (!el) return;
@@ -342,7 +355,11 @@
     window.addEventListener("beforeunload", function () {
       if (mySessionId) {
         var url = BASE_URL + "/admin_session/active?key=" + encodeURIComponent(API_KEY);
-        navigator.sendBeacon ? navigator.sendBeacon(url, "") : clearAdminLockDoc();
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(url, "");
+        } else {
+          clearAdminLockDoc();
+        }
       }
     });
 
@@ -564,6 +581,7 @@
         var players = room.players || [];
         var gate = getRoleGateState(room);
         var approvals = room.roleApprovals || {};
+        var codeJs = escapeJs(code);
 
         var playersHtml = players.length
           ? players.map(function (p) {
@@ -574,8 +592,9 @@
                 ? ""
                 : (approvals[p.id] === true ? " • Onay: Evet" : (approvals[p.id] === false ? " • Onay: Hayır" : " • Onay: Bekliyor"));
 
+              var pidJs = escapeJs(p.id);
               var roleControlHtml = gate.canSee
-                ? '<select onchange="oyuncuRolBelirle('' + code + '', '' + p.id + '', this.value)">' +
+                ? '<select onchange="oyuncuRolBelirle('' + codeJs + '', '' + pidJs + '', this.value)">' +
                     '<option value=""' + (roleVal === "" ? " selected" : "") + '>Rol Seç</option>' +
                     '<option value="Vampir"' + (roleVal === "Vampir" ? " selected" : "") + '>Vampir</option>' +
                     '<option value="Doktor"' + (roleVal === "Doktor" ? " selected" : "") + '>Doktor</option>' +
@@ -587,12 +606,12 @@
               return (
                 '<div class="player-row">' +
                   '<div class="player-info">' +
-                    '<span class="player-name">' + p.name + '</span>' +
-                    '<span class="player-tag">Durum: ' + aliveText + ' • Rol: ' + shownRole + ansText + '</span>' +
+                    '<span class="player-name">' + escapeHtml(p.name) + '</span>' +
+                    '<span class="player-tag">Durum: ' + aliveText + ' • Rol: ' + escapeHtml(shownRole) + ansText + '</span>' +
                   '</div>' +
                   '<div class="player-actions">' +
                     roleControlHtml +
-                    '<button type="button" class="danger" onclick="oyuncuAt('' + code + '', '' + p.id + '')">At</button>' +
+                    '<button type="button" class="danger" onclick="oyuncuAt('' + codeJs + '', '' + pidJs + '')">At</button>' +
                   '</div>' +
                 '</div>'
               );
@@ -605,14 +624,14 @@
           '<div class="room-card">' +
             '<div class="room-header">' +
               '<div>' +
-                '<div class="code-badge">' + code + '</div>' +
-                '<div class="meta" style="margin-top:6px;">Aşama: <strong>' + (room.phase || "lobby") + '</strong> • Oyuncu: <strong>' + players.length + '</strong></div>' +
+                '<div class="code-badge">' + escapeHtml(code) + '</div>' +
+                '<div class="meta" style="margin-top:6px;">Aşama: <strong>' + escapeHtml(room.phase || "lobby") + '</strong> • Oyuncu: <strong>' + players.length + '</strong></div>' +
               '</div>' +
-              '<button type="button" class="danger" onclick="odaKapat('' + code + '')">Odayı Kapat</button>' +
+              '<button type="button" class="danger" onclick="odaKapat('' + codeJs + '')">Odayı Kapat</button>' +
             '</div>' +
             '<div class="role-gate">' +
-              '<button type="button" class="secondary" onclick="rolOnayiIste('' + code + '')">Rolleri Görmek İçin Onay İste</button>' +
-              '<div class="gate-status ' + statusClass + '">' + gate.text + '</div>' +
+              '<button type="button" class="secondary" onclick="rolOnayiIste('' + codeJs + '')">Rolleri Görmek İçin Onay İste</button>' +
+              '<div class="gate-status ' + statusClass + '">' + escapeHtml(gate.text) + '</div>' +
             '</div>' +
             '<div>' + playersHtml + '</div>' +
           '</div>'

@@ -207,6 +207,19 @@
       bilgiYaz("Hata: " + msg + " (Satır: " + line + ")");
     };
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJs(str) {
+      return String(str || "").replace(/\/g, "\\").replace(/'/g, "\'");
+    }
+
     function bilgiYaz(msg) {
       var el = document.getElementById("infoBox");
       if (!el) return;
@@ -355,14 +368,14 @@
         var votePill = (room.phase === "voting" && p.alive)
           ? '<span class="pill ' + (p.votedFor ? 'voted' : '') + '">' + (p.votedFor ? 'Oy verdi' : 'Bekliyor') + '</span>'
           : "";
-        return '<li class="player-item ' + (p.alive ? '' : 'dead') + '"><span>' + p.name + '</span><span>' + votePill + ' ' + statusPill + '</span></li>';
+        return '<li class="player-item ' + (p.alive ? '' : 'dead') + '"><span>' + escapeHtml(p.name) + '</span><span>' + votePill + ' ' + statusPill + '</span></li>';
       }).join("");
 
       return (
         '<div class="stats-grid">' +
           '<div class="stat-card"><div class="stat-value">' + aliveCount + '</div><div class="stat-label">Hayatta</div></div>' +
           '<div class="stat-card"><div class="stat-value">' + deadCount + '</div><div class="stat-label">Elenen</div></div>' +
-          '<div class="stat-card"><div class="stat-value">' + asamaAdi(room.phase) + '</div><div class="stat-label">Aşama</div></div>' +
+          '<div class="stat-card"><div class="stat-value">' + escapeHtml(asamaAdi(room.phase)) + '</div><div class="stat-label">Aşama</div></div>' +
         '</div>' +
         '<ul class="player-list">' + listHtml + '</ul>'
       );
@@ -382,13 +395,14 @@
         return '<div class="approval-box"><strong>Rol Görüntüleme Onayı</strong><p class="status" style="margin-top:4px;">Reddettin (Hayır). Admin rolleri göremez.</p></div>';
       }
 
+      var codeJs = escapeJs(room.code);
       return (
         '<div class="approval-box">' +
           '<strong>Admin rolleri görmek istiyor</strong>' +
           '<p class="status" style="margin-top:4px;">Odadaki herkes onay verirse roller admin panelinde görünür.</p>' +
           '<div class="approval-btns">' +
-            '<button type="button" class="approve-yes" onclick="rolOnayiVer('' + room.code + '', true)">Evet, Onaylıyorum</button>' +
-            '<button type="button" class="approve-no" onclick="rolOnayiVer('' + room.code + '', false)">Hayır</button>' +
+            '<button type="button" class="approve-yes" onclick="rolOnayiVer('' + codeJs + '', true)">Evet, Onaylıyorum</button>' +
+            '<button type="button" class="approve-no" onclick="rolOnayiVer('' + codeJs + '', false)">Hayır</button>' +
           '</div>' +
         '</div>'
       );
@@ -550,6 +564,7 @@
         var fresh = await odaOku(room.code);
         if (!fresh || fresh.phase !== "countdown") {
           clearInterval(countdownHandle);
+          countdownRunning = false;
           return;
         }
         if (n > 0) {
@@ -558,6 +573,7 @@
           await odaYaz(fresh.code, fresh);
         } else {
           clearInterval(countdownHandle);
+          countdownRunning = false;
           fresh.countdown = 0;
           fresh.phase = "role_reveal";
           ekraniCiz(fresh);
@@ -710,13 +726,14 @@
       var players = room.players || [];
       var kickedIds = room.kickedIds || [];
       var me = players.filter(function (p) { return p.id === activePlayerId; })[0];
+      var codeJs = escapeJs(room.code);
 
       if (room.phase === "closed") {
         odadanAyrilTemizle();
         overlay.classList.remove("active");
         appEl.innerHTML =
           '<h2>Oda kapandı</h2>' +
-          '<p class="status">' + (room.lastMessage || "Oda kapandı, tüm oyuncular odadan çıkarıldı.") + '</p>' +
+          '<p class="status">' + escapeHtml(room.lastMessage || "Oda kapandı, tüm oyuncular odadan çıkarıldı.") + '</p>' +
           '<button type="button" class="secondary" onclick="anaEkranCiz()">Ana Sayfa</button>';
         return;
       }
@@ -747,17 +764,17 @@
         overlay.classList.remove("active");
         var canStart = players.length >= 4;
         var listHtml = players.length
-          ? players.map(function (p) { return '<li class="player-item"><span>' + p.name + '</span><span class="pill alive">Hazır</span></li>'; }).join("")
+          ? players.map(function (p) { return '<li class="player-item"><span>' + escapeHtml(p.name) + '</span><span class="pill alive">Hazır</span></li>'; }).join("")
           : '<li class="player-item"><span>Henüz oyuncu yok</span><span class="pill">0/4</span></li>';
 
         appEl.innerHTML =
           approvalBanner +
           '<h2>Lobi</h2>' +
-          '<div class="code-box">' + room.code + '</div>' +
+          '<div class="code-box">' + escapeHtml(room.code) + '</div>' +
           '<p class="status">Oyuncular (' + players.length + ' / en az 4):</p>' +
           '<ul class="player-list">' + listHtml + '</ul>' +
           (modeView === "lobby"
-            ? '<button type="button" ' + (canStart ? '' : 'disabled') + ' onclick="oyunuBaslatAction('' + room.code + '')">' + (canStart ? 'Başlat' : 'En az 4 kişi gerekli') + '</button>'
+            ? '<button type="button" ' + (canStart ? '' : 'disabled') + ' onclick="oyunuBaslatAction('' + codeJs + '')">' + (canStart ? 'Başlat' : 'En az 4 kişi gerekli') + '</button>'
             : '<p class="status">Lobi sahibinin başlatması bekleniyor...</p>');
         return;
       }
@@ -769,7 +786,7 @@
           approvalBanner +
           '<h2>Roller Hazırlanıyor</h2>' +
           '<p>Birazdan roller açıklanacak, sakın söyleme!</p>' +
-          '<div class="code-box">' + (room.countdown !== undefined ? room.countdown : 5) + '</div>' +
+          '<div class="code-box">' + escapeHtml(room.countdown !== undefined ? room.countdown : 5) + '</div>' +
           (modeView === "lobby" ? lobiDurumPaneliHtml(room) : '');
         return;
       }
@@ -779,14 +796,14 @@
         if (modeView === "lobby") {
           appEl.innerHTML =
             '<h2>Lobi Yönetim Paneli — Roller Dağıtıldı</h2>' +
-            '<p class="status">Oda Kodu: <strong>' + room.code + '</strong></p>' +
+            '<p class="status">Oda Kodu: <strong>' + escapeHtml(room.code) + '</strong></p>' +
             lobiDurumPaneliHtml(room) +
-            '<button type="button" onclick="geceyeGecAction('' + room.code + '')">Geceyi Başlat</button>';
+            '<button type="button" onclick="geceyeGecAction('' + codeJs + '')">Geceyi Başlat</button>';
         } else {
           appEl.innerHTML =
             approvalBanner +
             '<h2>Senin Rolün</h2>' +
-            '<div class="code-box">' + (me ? me.role : '?') + '</div>' +
+            '<div class="code-box">' + escapeHtml(me ? me.role : '?') + '</div>' +
             '<p class="status">Rolünü kimseye söyleme.</p>';
         }
         return;
@@ -824,11 +841,12 @@
             area.innerHTML = approvalBanner + '<p class="status">Seçimin kaydedildi, sabah olması bekleniyor...</p>';
           } else {
             var targets = players.filter(function (p) { return p.alive && (me.role === "Doktor" ? true : p.id !== me.id); });
+            var roleJs = escapeJs(me.role);
             area.innerHTML =
               approvalBanner +
-              '<h3>' + me.role + ' — Bir kişi seç</h3>' +
+              '<h3>' + escapeHtml(me.role) + ' — Bir kişi seç</h3>' +
               targets.map(function (t) {
-                return '<button type="button" onclick="geceSecAction('' + room.code + '', '' + me.role + '', '' + t.id + '')">' + t.name + '</button>';
+                return '<button type="button" onclick="geceSecAction('' + codeJs + '', '' + roleJs + '', '' + escapeJs(t.id) + '')">' + escapeHtml(t.name) + '</button>';
               }).join("");
           }
         }
@@ -841,17 +859,17 @@
         var alive = players.filter(function (p) { return p.alive; });
         var speaker = alive[room.speakerIndex] || alive[0];
         var detBadge = (modeView === "player" && me && me.role === "Dedektif" && room.detectiveResult)
-          ? '<div class="badge">' + room.detectiveResult + '</div>'
+          ? '<div class="badge">' + escapeHtml(room.detectiveResult) + '</div>'
           : "";
         appEl.innerHTML =
           approvalBanner +
           '<h2>Sabah Oldu — Savunma</h2>' +
-          '<p class="status">' + (room.lastMessage || '') + '</p>' +
+          '<p class="status">' + escapeHtml(room.lastMessage || '') + '</p>' +
           detBadge +
-          '<div class="code-box">' + (speaker ? speaker.name : '-') + '</div>' +
-          '<p>Sıra <strong>' + (speaker ? speaker.name : '') + '</strong> kişisinde. Mikrofonla savunmanı yap.</p>' +
+          '<div class="code-box">' + escapeHtml(speaker ? speaker.name : '-') + '</div>' +
+          '<p>Sıra <strong>' + escapeHtml(speaker ? speaker.name : '') + '</strong> kişisinde. Mikrofonla savunmanı yap.</p>' +
           (modeView === "lobby"
-            ? lobiDurumPaneliHtml(room) + '<button type="button" onclick="sonrakiSavunmaAction('' + room.code + '')">Sıradaki / Oylamaya Geç</button>'
+            ? lobiDurumPaneliHtml(room) + '<button type="button" onclick="sonrakiSavunmaAction('' + codeJs + '')">Sıradaki / Oylamaya Geç</button>'
             : '<p class="status">Lobi ekranı konuşma sırasını yönetiyor...</p>');
         return;
       }
@@ -864,13 +882,13 @@
           bodyHtml = aliveV.map(function (p) {
             var isSelf = p.id === activePlayerId;
             var label = isSelf ? (p.name + ' (Sen - Oy veremezsin)') : ((me && me.votedFor === p.id) ? (p.name + ' (Oyun bu kişiye)') : p.name);
-            return '<button type="button" ' + (isSelf ? 'class="secondary"' : '') + ' ' + ((hasVoted || isSelf) ? 'disabled' : '') + ' onclick="oyVerAction('' + room.code + '', '' + p.id + '')">' + label + '</button>';
+            return '<button type="button" ' + (isSelf ? 'class="secondary"' : '') + ' ' + ((hasVoted || isSelf) ? 'disabled' : '') + ' onclick="oyVerAction('' + codeJs + '', '' + escapeJs(p.id) + '')">' + escapeHtml(label) + '</button>';
           }).join("");
         } else {
           bodyHtml =
             lobiDurumPaneliHtml(room) +
-            '<ul class="player-list">' + aliveV.map(function (p) { return '<li class="player-item"><span>' + p.name + '</span><strong>' + (p.votes || 0) + ' oy</strong></li>'; }).join("") + '</ul>' +
-            '<button type="button" onclick="oylamayiBitirAction('' + room.code + '')">Oylamayı Bitir</button>';
+            '<ul class="player-list">' + aliveV.map(function (p) { return '<li class="player-item"><span>' + escapeHtml(p.name) + '</span><strong>' + (p.votes || 0) + ' oy</strong></li>'; }).join("") + '</ul>' +
+            '<button type="button" onclick="oylamayiBitirAction('' + codeJs + '')">Oylamayı Bitir</button>';
         }
         appEl.innerHTML =
           approvalBanner +
@@ -884,9 +902,9 @@
         appEl.innerHTML =
           approvalBanner +
           '<h2>Tur Sonucu</h2>' +
-          '<p>' + room.lastMessage + '</p>' +
+          '<p>' + escapeHtml(room.lastMessage) + '</p>' +
           (modeView === "lobby"
-            ? lobiDurumPaneliHtml(room) + '<button type="button" onclick="geceyeGecAction('' + room.code + '')">Yeni Geceye Başla</button>'
+            ? lobiDurumPaneliHtml(room) + '<button type="button" onclick="geceyeGecAction('' + codeJs + '')">Yeni Geceye Başla</button>'
             : '<p class="status">Yeni gece bekleniyor...</p>');
         return;
       }
@@ -895,7 +913,7 @@
         odadanAyrilTemizle();
         appEl.innerHTML =
           '<h2>Oyun Bitti</h2>' +
-          '<div class="code-box" style="font-size:22px; letter-spacing:1px;">' + room.lastMessage + '</div>' +
+          '<div class="code-box" style="font-size:22px; letter-spacing:1px;">' + escapeHtml(room.lastMessage) + '</div>' +
           (modeView === "lobby" ? lobiDurumPaneliHtml(room) : '') +
           '<button type="button" onclick="anaEkranCiz()">Yeni Oyun</button>';
       }
