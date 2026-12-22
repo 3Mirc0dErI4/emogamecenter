@@ -222,9 +222,10 @@
             font-weight: bold;
         }
 
+        /* Oyun Listesi: alt alta aynı şekil ve büyüklükte kartlar */
         .games-grid {
             display: flex;
-            flex-wrap: wrap;
+            flex-direction: column;
             gap: 20px;
             align-items: flex-start;
         }
@@ -256,6 +257,14 @@
         .vampir-kutu:hover {
             background-color: #d32f2f;
             transform: scale(1.03);
+        }
+
+        .vampir-kutu.theme-turquoise {
+            background-color: #00838f;
+        }
+
+        .vampir-kutu.theme-turquoise:hover {
+            background-color: #00acc1;
         }
 
         .fav-btn {
@@ -306,7 +315,7 @@
         @media (max-width: 600px) {
             body { padding: 15px; }
             .filter-bar { justify-content: center; }
-            .games-grid { justify-content: center; }
+            .games-grid { align-items: center; }
             .game-card-wrapper { width: 100%; max-width: 300px; height: 220px; }
             .vampir-kutu { font-size: 26px; }
         }
@@ -381,7 +390,14 @@
             {
                 id: 'vampir-koylu',
                 title: 'vampir köylü',
-                url: 'https://bolu.lu/emogamecenter/vampir-sanal.html'
+                url: 'https://bolu.lu/emogamecenter/vampir-sanal.html',
+                themeClass: ''
+            },
+            {
+                id: 'yilbasi-tombala',
+                title: 'yılbası tombala',
+                url: 'https://bolu.lu/emogamecenter2/tombala.html',
+                themeClass: 'theme-turquoise'
             }
         ];
 
@@ -567,7 +583,7 @@
 
                 const link = document.createElement('a');
                 link.href = game.url;
-                link.className = 'vampir-kutu';
+                link.className = 'vampir-kutu' + (game.themeClass ? ' ' + game.themeClass : '');
                 link.textContent = game.title;
 
                 const favBtn = document.createElement('button');
