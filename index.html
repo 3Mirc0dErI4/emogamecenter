@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vampir Köylü</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: calc(100vh - 40px);
+        }
+
+        .login-card {
+            background-color: #1e1e1e;
+            padding: 30px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            text-align: center;
+        }
+
+        .login-card h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #ef5350;
+        }
+
+        .login-card p {
+            font-size: 14px;
+            color: #aaaaaa;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            text-align: left;
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: #cccccc;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #333333;
+            background-color: #121212;
+            color: #ffffff;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #d32f2f;
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 12px;
+            background-color: #b71c1c;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 5px;
+        }
+
+        .btn-login:hover {
+            background-color: #d32f2f;
+        }
+
+        .btn-login:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .error-msg {
+            color: #ff5252;
+            font-size: 13px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        #app-screen {
+            display: none;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            background-color: #1e1e1e;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .user-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .user-name {
+            font-weight: bold;
+            font-size: 15px;
+            color: #ffffff;
+        }
+
+        .admin-tag {
+            display: inline-block;
+            background-color: #311b92;
+            color: #d1c4e9;
+            border: 1px solid #7e57c2;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+
+        .user-email {
+            font-size: 12px;
+            color: #aaaaaa;
+        }
+
+        .stats-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .coin-badge {
+            background-color: #2b2410;
+            color: #ffd54f;
+            border: 1px solid #ffb300;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .btn-admin-link {
+            background-color: #1565c0;
+            color: #ffffff;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .btn-admin-link:hover {
+            background-color: #1976d2;
+        }
+
+        .btn-logout {
+            background-color: transparent;
+            color: #cccccc;
+            border: 1px solid #444444;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background-color: #333333;
+            color: #ffffff;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .filter-btn {
+            background-color: #1e1e1e;
+            color: #cccccc;
+            border: 1px solid #333333;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background-color: #b71c1c;
+            border-color: #d32f2f;
+            color: #ffffff;
+            font-weight: bold;
+        }
+
+        .games-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-start;
+        }
+
+        .game-card-wrapper {
+            position: relative;
+            width: 240px;
+            height: 240px;
+        }
+
+        .vampir-kutu {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            width: 100%;
+            height: 100%;
+            background-color: #b71c1c;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 28px;
+            font-weight: bold;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+            transition: background-color 0.2s, transform 0.2s;
+            padding: 15px;
+        }
+
+        .vampir-kutu:hover {
+            background-color: #d32f2f;
+            transform: scale(1.03);
+        }
+
+        .fav-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background-color: rgba(0, 0, 0, 0.55);
+            color: #cccccc;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.2s, color 0.2s, background-color 0.2s;
+            z-index: 2;
+        }
+
+        .fav-btn:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+            transform: scale(1.1);
+        }
+
+        .fav-btn.favorited {
+            color: #ffd54f;
+        }
+
+        .empty-fav-msg {
+            color: #888888;
+            font-size: 15px;
+            padding: 20px 0;
+        }
+
+        .easter-egg-banner {
+            display: none;
+            background-color: #1b3320;
+            border: 1px solid #4caf50;
+            color: #a5d6a7;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 15px; }
+            .filter-bar { justify-content: center; }
+            .games-grid { justify-content: center; }
+            .game-card-wrapper { width: 100%; max-width: 300px; height: 220px; }
+            .vampir-kutu { font-size: 26px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h1>Oyun Merkezi</h1>
+            <p>Devam etmek için kullanıcı adın, e-posta adresin ve şifrenle giriş yap.</p>
+            <form id="login-form">
+                <div class="input-group">
+                    <label for="username">Kullanıcı Adı</label>
+                    <input type="text" id="username" placeholder="Örn: oyuncu123" required>
+                </div>
+                <div class="input-group">
+                    <label for="email">E-posta Adresi</label>
+                    <input type="email" id="email" placeholder="ornek@email.com" required>
+                </div>
+                <div class="input-group">
+                    <label for="password">Şifre</label>
+                    <input type="password" id="password" placeholder="Şifreni gir" required>
+                </div>
+                <button type="submit" class="btn-login" id="btn-submit">Giriş Yap / Kayıt Ol</button>
+                <div id="error-msg" class="error-msg">Lütfen geçerli bir kullanıcı adı, e-posta ve şifre gir.</div>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-screen">
+        <div class="top-bar">
+            <div class="user-info">
+                <div>
+                    <span class="user-name" id="display-name">Oyuncu</span>
+                    <span class="admin-tag" id="admin-badge" style="display:none;">ADMIN</span>
+                </div>
+                <span class="user-email" id="display-email"></span>
+            </div>
+            <div class="stats-bar">
+                <div class="coin-badge">🪙 <span id="display-coins">0</span> Coin</div>
+                <a href="merkez_admin.html" class="btn-admin-link" id="admin-panel-btn" style="display:none;">Admin Paneli</a>
+                <button class="btn-logout" id="btn-logout">Çıkış Yap</button>
+            </div>
+        </div>
+
+        <div id="easter-egg-banner" class="easter-egg-banner">
+            🎉 Gizli isim bulundu! Hesabına ücretsiz <strong>2000 Coin</strong> tanımlandı.
+        </div>
+
+        <div class="filter-bar">
+            <button class="filter-btn active" id="filter-all">Tüm Oyunlar</button>
+            <button class="filter-btn" id="filter-fav">★ Favoriler (<span id="fav-count">0</span>)</button>
+        </div>
+
+        <div class="games-grid" id="games-grid"></div>
+    </div>
+
+    <script>
+        const PROJECT_ID = 'emoc-18fd1';
+        const API_KEY = 'AIzaSyDyi8V8IUxam-zmYN6_Cr7so4WXAi6hblg';
+        const BASE_URL = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+
+        const SESSION_KEY = 'vampir_oyun_oturum';
+        const SPECIAL_ADMIN = {
+            username: 'adminemo',
+            email: 'emirkaanoztoprak@gmail.com',
+            password: '34Boluspor14'
+        };
+
+        const GAMES = [
+            {
+                id: 'vampir-koylu',
+                title: 'vampir köylü',
+                url: 'https://bolu.lu/emogamecenter/vampir-sanal.html'
+            }
+        ];
+
+        const loginScreen = document.getElementById('login-screen');
+        const appScreen = document.getElementById('app-screen');
+        const loginForm = document.getElementById('login-form');
+        const btnSubmit = document.getElementById('btn-submit');
+        const errorMsg = document.getElementById('error-msg');
+        const easterEggBanner = document.getElementById('easter-egg-banner');
+
+        const displayName = document.getElementById('display-name');
+        const displayEmail = document.getElementById('display-email');
+        const displayCoins = document.getElementById('display-coins');
+        const adminBadge = document.getElementById('admin-badge');
+        const adminPanelBtn = document.getElementById('admin-panel-btn');
+        const btnLogout = document.getElementById('btn-logout');
+
+        const filterAllBtn = document.getElementById('filter-all');
+        const filterFavBtn = document.getElementById('filter-fav');
+        const favCountEl = document.getElementById('fav-count');
+        const gamesGrid = document.getElementById('games-grid');
+
+        let currentUser = null;
+        let activeFilter = 'all';
+        let presenceTimer = null;
+
+        function toFs(val) {
+            if (val === null || val === undefined) return { nullValue: null };
+            if (typeof val === 'boolean') return { booleanValue: val };
+            if (typeof val === 'number') return Number.isInteger(val) ? { integerValue: String(val) } : { doubleValue: val };
+            if (typeof val === 'string') return { stringValue: val };
+            if (Array.isArray(val)) return { arrayValue: { values: val.map(toFs) } };
+            if (typeof val === 'object') {
+                const fields = {};
+                Object.keys(val).forEach(k => { fields[k] = toFs(val[k]); });
+                return { mapValue: { fields } };
+            }
+            return { stringValue: String(val) };
+        }
+
+        function fromFs(v) {
+            if (!v) return null;
+            if ('nullValue' in v) return null;
+            if ('booleanValue' in v) return v.booleanValue;
+            if ('integerValue' in v) return Number(v.integerValue);
+            if ('doubleValue' in v) return Number(v.doubleValue);
+            if ('stringValue' in v) return v.stringValue;
+            if ('arrayValue' in v) return (v.arrayValue.values || []).map(fromFs);
+            if ('mapValue' in v) {
+                const obj = {};
+                const fields = v.mapValue.fields || {};
+                Object.keys(fields).forEach(k => { obj[k] = fromFs(fields[k]); });
+                return obj;
+            }
+            return null;
+        }
+
+        function docToUser(json) {
+            if (!json || !json.fields) return null;
+            const u = {};
+            Object.keys(json.fields).forEach(k => { u[k] = fromFs(json.fields[k]); });
+            if (!Array.isArray(u.favorites)) u.favorites = [];
+            return u;
+        }
+
+        function emailToDocId(email) {
+            return encodeURIComponent(email.trim().toLowerCase());
+        }
+
+        async function getUserByEmail(email) {
+            const url = `${BASE_URL}/users/${emailToDocId(email)}?key=${encodeURIComponent(API_KEY)}`;
+            const res = await fetch(url);
+            if (res.status === 404) return null;
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error((err.error && err.error.message) || `HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            return docToUser(data);
+        }
+
+        async function isPasswordUsedElsewhere(password, excludeEmail) {
+            const url = `${BASE_URL}/users?key=${encodeURIComponent(API_KEY)}`;
+            const res = await fetch(url);
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error((err.error && err.error.message) || `HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            const docs = data.documents || [];
+            return docs.some(d => {
+                const u = docToUser(d);
+                if (!u || !u.email) return false;
+                if (excludeEmail && u.email.toLowerCase() === excludeEmail.toLowerCase()) return false;
+                return u.password === password;
+            });
+        }
+
+        async function saveUserToFirestore(userData) {
+            const url = `${BASE_URL}/users/${emailToDocId(userData.email)}?key=${encodeURIComponent(API_KEY)}`;
+            const res = await fetch(url, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fields: toFs(userData).mapValue.fields })
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error((err.error && err.error.message) || `HTTP ${res.status}`);
+            }
+            const data = await res.json();
+            return docToUser(data) || userData;
+        }
+
+        function startPresenceHeartbeat(userData) {
+            if (presenceTimer) clearInterval(presenceTimer);
+            const ping = async () => {
+                if (!currentUser || !currentUser.email) return;
+                try {
+                    const updated = Object.assign({}, currentUser, { lastActive: Date.now() });
+                    currentUser = updated;
+                    localStorage.setItem(SESSION_KEY, JSON.stringify(updated));
+                    await saveUserToFirestore(updated);
+                } catch (_) {}
+            };
+            ping();
+            presenceTimer = setInterval(ping, 15000);
+        }
+
+        function isEasterEggName(name) {
+            const cleanName = name.trim().toLowerCase();
+            return cleanName === 'adminemo' || cleanName === 'adminin kankası';
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.style.display = 'block';
+        }
+
+        async function toggleFavorite(gameId) {
+            if (!currentUser) return;
+            if (!Array.isArray(currentUser.favorites)) {
+                currentUser.favorites = [];
+            }
+
+            const idx = currentUser.favorites.indexOf(gameId);
+            if (idx > -1) {
+                currentUser.favorites.splice(idx, 1);
+            } else {
+                currentUser.favorites.push(gameId);
+            }
+
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            renderGames();
+
+            try {
+                await saveUserToFirestore(currentUser);
+            } catch (_) {}
+        }
+
+        function renderGames() {
+            const favorites = (currentUser && Array.isArray(currentUser.favorites)) ? currentUser.favorites : [];
+            favCountEl.textContent = favorites.length;
+
+            const filteredGames = activeFilter === 'fav'
+                ? GAMES.filter(g => favorites.includes(g.id))
+                : GAMES;
+
+            gamesGrid.innerHTML = '';
+
+            if (filteredGames.length === 0) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'empty-fav-msg';
+                emptyMsg.textContent = 'Henüz favori oyun eklemedin. Oyunların sağ üstündeki yıldıza tıklayabilirsin.';
+                gamesGrid.appendChild(emptyMsg);
+                return;
+            }
+
+            filteredGames.forEach(game => {
+                const isFav = favorites.includes(game.id);
+
+                const wrapper = document.createElement('div');
+                wrapper.className = 'game-card-wrapper';
+
+                const link = document.createElement('a');
+                link.href = game.url;
+                link.className = 'vampir-kutu';
+                link.textContent = game.title;
+
+                const favBtn = document.createElement('button');
+                favBtn.type = 'button';
+                favBtn.className = 'fav-btn' + (isFav ? ' favorited' : '');
+                favBtn.title = isFav ? 'Favorilerden çıkar' : 'Favorilere ekle';
+                favBtn.textContent = isFav ? '★' : '☆';
+                favBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleFavorite(game.id);
+                });
+
+                wrapper.appendChild(link);
+                wrapper.appendChild(favBtn);
+                gamesGrid.appendChild(wrapper);
+            });
+        }
+
+        function renderApp(userData, showBonusBanner = false) {
+            if (userData && userData.banned) {
+                localStorage.removeItem(SESSION_KEY);
+                currentUser = null;
+                loginScreen.style.display = 'flex';
+                appScreen.style.display = 'none';
+                showError('Bu hesap yönetici tarafından banlandı.');
+                return;
+            }
+
+            currentUser = userData;
+            displayName.textContent = userData.username;
+            displayEmail.textContent = userData.email;
+            displayCoins.textContent = userData.coins || 0;
+
+            const isAdmin = Boolean(userData.isAdmin);
+            adminBadge.style.display = isAdmin ? 'inline-block' : 'none';
+            adminPanelBtn.style.display = isAdmin ? 'inline-block' : 'none';
+
+            easterEggBanner.style.display = showBonusBanner ? 'block' : 'none';
+
+            loginScreen.style.display = 'none';
+            appScreen.style.display = 'block';
+            renderGames();
+            startPresenceHeartbeat(userData);
+        }
+
+        async function checkSession() {
+            const saved = localStorage.getItem(SESSION_KEY);
+            if (saved) {
+                try {
+                    const localData = JSON.parse(saved);
+                    if (localData && localData.email) {
+                        if (localData.banned) {
+                            localStorage.removeItem(SESSION_KEY);
+                        } else {
+                            renderApp(localData, false);
+                            try {
+                                const remoteUser = await getUserByEmail(localData.email);
+                                if (remoteUser) {
+                                    if (remoteUser.banned) {
+                                        localStorage.removeItem(SESSION_KEY);
+                                        currentUser = null;
+                                        loginScreen.style.display = 'flex';
+                                        appScreen.style.display = 'none';
+                                        showError('Bu hesap yönetici tarafından banlandı.');
+                                        return;
+                                    }
+                                    localStorage.setItem(SESSION_KEY, JSON.stringify(remoteUser));
+                                    renderApp(remoteUser, false);
+                                }
+                            } catch (_) {}
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    localStorage.removeItem(SESSION_KEY);
+                }
+            }
+            currentUser = null;
+            loginScreen.style.display = 'flex';
+            appScreen.style.display = 'none';
+        }
+
+        loginForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const email = document.getElementById('email').value.trim().toLowerCase();
+            const password = document.getElementById('password').value;
+
+            if (!username || !email || !email.includes('@') || !password) {
+                showError('Lütfen geçerli bir kullanıcı adı, e-posta ve şifre gir.');
+                return;
+            }
+
+            btnSubmit.disabled = true;
+            errorMsg.style.display = 'none';
+
+            try {
+                const isSpecialAdminInput =
+                    username === SPECIAL_ADMIN.username &&
+                    email === SPECIAL_ADMIN.email.toLowerCase() &&
+                    password === SPECIAL_ADMIN.password;
+
+                const existingUser = await getUserByEmail(email);
+
+                if (existingUser) {
+                    if (existingUser.banned) {
+                        showError('Bu hesap banlandığı için giriş yapılamaz.');
+                        return;
+                    }
+                    const matched = existingUser.username === username && existingUser.password === password;
+                    if (matched) {
+                        const loggedUser = isSpecialAdminInput
+                            ? Object.assign({}, existingUser, { isAdmin: true, lastActive: Date.now() })
+                            : Object.assign({}, existingUser, { lastActive: Date.now() });
+                        const saved = await saveUserToFirestore(loggedUser);
+                        localStorage.setItem(SESSION_KEY, JSON.stringify(saved));
+                        renderApp(saved, false);
+                        return;
+                    } else {
+                        showError('Bu e-posta zaten kayıtlı! Giriş yapmak için kullanıcı adı, e-posta ve şifrenin birebir aynı olması gerekir.');
+                        return;
+                    }
+                }
+
+                const passwordTaken = await isPasswordUsedElsewhere(password, email);
+                if (passwordTaken) {
+                    showError('Bu şifre başka bir hesap tarafından kullanılıyor! Lütfen farklı bir şifre seç.');
+                    return;
+                }
+
+                const gotBonus = isEasterEggName(username);
+                const userData = {
+                    username: username,
+                    email: email,
+                    password: password,
+                    coins: gotBonus ? 2000 : 0,
+                    bonusClaimed: gotBonus,
+                    favorites: [],
+                    isAdmin: isSpecialAdminInput,
+                    banned: false,
+                    lastActive: Date.now()
+                };
+
+                const savedUser = await saveUserToFirestore(userData);
+                localStorage.setItem(SESSION_KEY, JSON.stringify(savedUser));
+                renderApp(savedUser, gotBonus);
+            } catch (err) {
+                showError('Sunucu bağlantısı hatası: ' + err.message);
+            } finally {
+                btnSubmit.disabled = false;
+            }
+        });
+
+        filterAllBtn.addEventListener('click', function () {
+            activeFilter = 'all';
+            filterAllBtn.classList.add('active');
+            filterFavBtn.classList.remove('active');
+            renderGames();
+        });
+
+        filterFavBtn.addEventListener('click', function () {
+            activeFilter = 'fav';
+            filterFavBtn.classList.add('active');
+            filterAllBtn.classList.remove('active');
+            renderGames();
+        });
+
+        btnLogout.addEventListener('click', function () {
+            if (presenceTimer) {
+                clearInterval(presenceTimer);
+                presenceTimer = null;
+            }
+            localStorage.removeItem(SESSION_KEY);
+            loginForm.reset();
+            errorMsg.style.display = 'none';
+            easterEggBanner.style.display = 'none';
+            activeFilter = 'all';
+            filterAllBtn.classList.add('active');
+            filterFavBtn.classList.remove('active');
+            checkSession();
+        });
+
+        checkSession();
+    </script>
+
+</body>
+</html>
