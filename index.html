@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Vampir Köylü</title>
     <style>
+        /* Genel sayfa ve koyu tema ayarları */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -19,6 +20,7 @@
             padding: 20px;
         }
 
+        /* Bilgisayar için sol üstte büyük kırmızı kare */
         .vampir-kutu {
             display: flex;
             align-items: center;
@@ -41,6 +43,7 @@
             transform: scale(1.03);
         }
 
+        /* Mobil cihazlar için en üstte tam ortalanmış görünüm */
         @media (max-width: 600px) {
             body {
                 padding: 15px;
@@ -61,17 +64,6 @@
     <a href="vampir-sanal.html" class="vampir-kutu">
         vampir köylü
     </a>
-
-    <script>
-        (function () {
-            try {
-                if (window.self !== window.top && window.top && window.top.location) {
-                    var target = new URL("vampir-sanal.html", window.location.href).href;
-                    // iframe icinde kalmaya devam etsin; yalnizca relative yol kullanilir
-                }
-            } catch (_) {}
-        })();
-    </script>
 
 </body>
 </html>
