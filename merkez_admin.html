@@ -91,6 +91,11 @@
             opacity: 0.92;
         }
 
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
         .login-card button {
             width: 100%;
             padding: 12px;
@@ -263,9 +268,11 @@
             <div>
                 <h2 style="font-size:18px;">Tüm Hesaplar</h2>
                 <div style="font-size:12px; color:#aaaaaa; margin-top:3px;">Giriş yapabilir, coin gönderebilir, banlayabilir veya admin yapabilirsin.</div>
+                <div id="campaign-status-text" style="font-size:12px; color:#ffd54f; margin-top:4px;">1 Ocak Kampanyası: Kontrol ediliyor...</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="text" id="search-input" placeholder="Ad veya e-posta ara..." oninput="renderUsers()">
+                <button type="button" class="btn-amber" id="btn-reset-campaign" onclick="resetCampaign()">Kampanyayı Sıfırla</button>
                 <button type="button" class="btn-green" onclick="loadUsers()">Yenile</button>
                 <a href="index.html" style="text-decoration:none;"><button type="button" class="btn-blue">Ana Ekran</button></a>
                 <button type="button" class="btn-gray" onclick="adminLogout()">Çıkış</button>
@@ -285,6 +292,7 @@
         const SESSION_KEY = 'vampir_oyun_oturum';
         const ADMIN_AUTH_KEY = 'merkez_admin_yetkili';
         const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+        const CAMPAIGN_DOC_ID = 'jan1_first_10000';
 
         const SPECIAL_ADMIN = {
             username: 'adminemo',
@@ -326,10 +334,16 @@
             return null;
         }
 
-        function docToUser(json) {
+        function docToObj(json) {
             if (!json || !json.fields) return null;
-            const u = {};
-            Object.keys(json.fields).forEach(k => { u[k] = fromFs(json.fields[k]); });
+            const obj = {};
+            Object.keys(json.fields).forEach(k => { obj[k] = fromFs(json.fields[k]); });
+            return obj;
+        }
+
+        function docToUser(json) {
+            const u = docToObj(json);
+            if (!u) return null;
             if (!Array.isArray(u.favorites)) u.favorites = [];
             if (typeof u.coins !== 'number') u.coins = 0;
             return u;
@@ -357,6 +371,65 @@
             el.style.display = msg ? 'block' : 'none';
             if (msg) {
                 setTimeout(() => { el.style.display = 'none'; }, 3500);
+            }
+        }
+
+        async function fetchCampaignStatus() {
+            const statusEl = document.getElementById('campaign-status-text');
+            if (!statusEl) return;
+            try {
+                const url = `${BASE_URL}/campaigns/${CAMPAIGN_DOC_ID}?key=${encodeURIComponent(API_KEY)}`;
+                const res = await fetch(url);
+                if (res.status === 404) {
+                    statusEl.textContent = '1 Ocak Kampanyası: Aktif (Sıfırlandı — ilk giren kişiye 10.000 coin verilecek)';
+                    return;
+                }
+                if (!res.ok) return;
+                const data = docToObj(await res.json());
+                if (data && data.claimed) {
+                    const winner = data.claimedByUsername || data.claimedByEmail || 'Bir kullanıcı';
+                    statusEl.textContent = `1 Ocak Kampanyası: Alındı (${winner} kazandı)`;
+                } else {
+                    statusEl.textContent = '1 Ocak Kampanyası: Aktif (Sıfırlandı — ilk giren kişiye 10.000 coin verilecek)';
+                }
+            } catch (_) {}
+        }
+
+        async function resetCampaign() {
+            const ok = confirm('1 Ocak 10.000 coin kampanyasını sıfırlamak istediğine emin misin? Sıfırladıktan sonra giren ilk kişi ödülü kazanacak.');
+            if (!ok) return;
+
+            const btn = document.getElementById('btn-reset-campaign');
+            if (btn) btn.disabled = true;
+            showPanelError('');
+
+            try {
+                const url = `${BASE_URL}/campaigns/${CAMPAIGN_DOC_ID}?key=${encodeURIComponent(API_KEY)}`;
+                const resetPayload = {
+                    claimed: false,
+                    claimedByEmail: '',
+                    claimedByUsername: '',
+                    rewardCoins: 10000,
+                    resetAt: Date.now()
+                };
+
+                const res = await fetch(url, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fields: toFs(resetPayload).mapValue.fields })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    throw new Error((err.error && err.error.message) || `HTTP ${res.status}`);
+                }
+
+                await fetchCampaignStatus();
+                showInfo('Kampanya sıfırlandı! Şimdi giriş yapan ilk kişiye 10.000 coin ödülü verilecek.');
+            } catch (err) {
+                showPanelError('Kampanya sıfırlanamadı: ' + err.message);
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
 
@@ -446,9 +519,12 @@
         async function openPanel() {
             document.getElementById('admin-login-screen').style.display = 'none';
             document.getElementById('admin-panel-screen').style.display = 'block';
-            await loadUsers();
+            await Promise.all([loadUsers(), fetchCampaignStatus()]);
             if (pollInterval) clearInterval(pollInterval);
-            pollInterval = setInterval(loadUsers, 5000);
+            pollInterval = setInterval(() => {
+                loadUsers();
+                fetchCampaignStatus();
+            }, 5000);
         }
 
         function adminLogout() {
