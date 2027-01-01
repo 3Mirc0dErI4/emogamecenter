@@ -301,15 +301,22 @@
             padding: 20px 0;
         }
 
-        .easter-egg-banner {
+        .easter-egg-banner,
+        .campaign-banner {
             display: none;
             background-color: #1b3320;
             border: 1px solid #4caf50;
             color: #a5d6a7;
             padding: 12px 16px;
             border-radius: 8px;
-            margin-bottom: 20px;
+            margin-bottom: 14px;
             font-size: 14px;
+        }
+
+        .campaign-banner {
+            background-color: #2c2208;
+            border-color: #ffb300;
+            color: #ffe082;
         }
 
         @media (max-width: 600px) {
@@ -362,6 +369,10 @@
             </div>
         </div>
 
+        <div id="campaign-banner" class="campaign-banner">
+            🏆 <strong>1 Ocak Kampanyası:</strong> 1 Ocak'tan itibaren giriş yapan ilk kişi sensin! Hesabına <strong>10.000 Coin</strong> tanımlandı.
+        </div>
+
         <div id="easter-egg-banner" class="easter-egg-banner">
             🎉 Gizli isim bulundu! Hesabına ücretsiz <strong>2000 Coin</strong> tanımlandı.
         </div>
@@ -386,6 +397,11 @@
             password: '34Boluspor14'
         };
 
+        // 1 Ocak 2027 00:00:00 (Türkiye saati +03:00) itibarıyla ilk giren kişiye 10.000 coin
+        const CAMPAIGN_DOC_ID = 'jan1_first_10000';
+        const CAMPAIGN_REWARD_COINS = 10000;
+        const CAMPAIGN_START_MS = new Date('2027-01-01T00:00:00+03:00').getTime();
+
         const GAMES = [
             {
                 id: 'vampir-koylu',
@@ -407,6 +423,7 @@
         const btnSubmit = document.getElementById('btn-submit');
         const errorMsg = document.getElementById('error-msg');
         const easterEggBanner = document.getElementById('easter-egg-banner');
+        const campaignBanner = document.getElementById('campaign-banner');
 
         const displayName = document.getElementById('display-name');
         const displayEmail = document.getElementById('display-email');
@@ -455,10 +472,16 @@
             return null;
         }
 
-        function docToUser(json) {
+        function docToObj(json) {
             if (!json || !json.fields) return null;
-            const u = {};
-            Object.keys(json.fields).forEach(k => { u[k] = fromFs(json.fields[k]); });
+            const obj = {};
+            Object.keys(json.fields).forEach(k => { obj[k] = fromFs(json.fields[k]); });
+            return obj;
+        }
+
+        function docToUser(json) {
+            const u = docToObj(json);
+            if (!u) return null;
             if (!Array.isArray(u.favorites)) u.favorites = [];
             return u;
         }
@@ -509,6 +532,49 @@
             }
             const data = await res.json();
             return docToUser(data) || userData;
+        }
+
+        async function tryClaimJan1Campaign(userData) {
+            if (Date.now() < CAMPAIGN_START_MS) {
+                return { user: userData, wonCampaign: false };
+            }
+
+            const campUrl = `${BASE_URL}/campaigns/${CAMPAIGN_DOC_ID}?key=${encodeURIComponent(API_KEY)}`;
+            const campRes = await fetch(campUrl);
+
+            if (campRes.status !== 404 && !campRes.ok) {
+                return { user: userData, wonCampaign: false };
+            }
+
+            const existingCamp = campRes.status === 404 ? null : docToObj(await campRes.json());
+            if (existingCamp && existingCamp.claimed) {
+                return { user: userData, wonCampaign: false };
+            }
+
+            const claimPayload = {
+                claimed: true,
+                claimedByEmail: userData.email,
+                claimedByUsername: userData.username,
+                rewardCoins: CAMPAIGN_REWARD_COINS,
+                claimedAt: Date.now()
+            };
+
+            const patchRes = await fetch(campUrl, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fields: toFs(claimPayload).mapValue.fields })
+            });
+
+            if (!patchRes.ok) {
+                return { user: userData, wonCampaign: false };
+            }
+
+            const updatedUser = Object.assign({}, userData, {
+                coins: (Number(userData.coins) || 0) + CAMPAIGN_REWARD_COINS,
+                jan1CampaignWon: true
+            });
+
+            return { user: updatedUser, wonCampaign: true };
         }
 
         function startPresenceHeartbeat(userData) {
@@ -603,7 +669,7 @@
             });
         }
 
-        function renderApp(userData, showBonusBanner = false) {
+        function renderApp(userData, showBonusBanner = false, showCampaignBanner = false) {
             if (userData && userData.banned) {
                 localStorage.removeItem(SESSION_KEY);
                 currentUser = null;
@@ -622,6 +688,7 @@
             adminBadge.style.display = isAdmin ? 'inline-block' : 'none';
             adminPanelBtn.style.display = isAdmin ? 'inline-block' : 'none';
 
+            campaignBanner.style.display = showCampaignBanner ? 'block' : 'none';
             easterEggBanner.style.display = showBonusBanner ? 'block' : 'none';
 
             loginScreen.style.display = 'none';
@@ -639,7 +706,7 @@
                         if (localData.banned) {
                             localStorage.removeItem(SESSION_KEY);
                         } else {
-                            renderApp(localData, false);
+                            renderApp(localData, false, false);
                             try {
                                 const remoteUser = await getUserByEmail(localData.email);
                                 if (remoteUser) {
@@ -652,7 +719,7 @@
                                         return;
                                     }
                                     localStorage.setItem(SESSION_KEY, JSON.stringify(remoteUser));
-                                    renderApp(remoteUser, false);
+                                    renderApp(remoteUser, false, false);
                                 }
                             } catch (_) {}
                             return;
@@ -697,12 +764,16 @@
                     }
                     const matched = existingUser.username === username && existingUser.password === password;
                     if (matched) {
-                        const loggedUser = isSpecialAdminInput
+                        let loggedUser = isSpecialAdminInput
                             ? Object.assign({}, existingUser, { isAdmin: true, lastActive: Date.now() })
                             : Object.assign({}, existingUser, { lastActive: Date.now() });
+
+                        const claimResult = await tryClaimJan1Campaign(loggedUser);
+                        loggedUser = claimResult.user;
+
                         const saved = await saveUserToFirestore(loggedUser);
                         localStorage.setItem(SESSION_KEY, JSON.stringify(saved));
-                        renderApp(saved, false);
+                        renderApp(saved, false, claimResult.wonCampaign);
                         return;
                     } else {
                         showError('Bu e-posta zaten kayıtlı! Giriş yapmak için kullanıcı adı, e-posta ve şifrenin birebir aynı olması gerekir.');
@@ -717,7 +788,7 @@
                 }
 
                 const gotBonus = isEasterEggName(username);
-                const userData = {
+                let userData = {
                     username: username,
                     email: email,
                     password: password,
@@ -729,9 +800,12 @@
                     lastActive: Date.now()
                 };
 
+                const claimResult = await tryClaimJan1Campaign(userData);
+                userData = claimResult.user;
+
                 const savedUser = await saveUserToFirestore(userData);
                 localStorage.setItem(SESSION_KEY, JSON.stringify(savedUser));
-                renderApp(savedUser, gotBonus);
+                renderApp(savedUser, gotBonus, claimResult.wonCampaign);
             } catch (err) {
                 showError('Sunucu bağlantısı hatası: ' + err.message);
             } finally {
@@ -762,6 +836,7 @@
             loginForm.reset();
             errorMsg.style.display = 'none';
             easterEggBanner.style.display = 'none';
+            campaignBanner.style.display = 'none';
             activeFilter = 'all';
             filterAllBtn.classList.add('active');
             filterFavBtn.classList.remove('active');
